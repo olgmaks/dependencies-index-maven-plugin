@@ -1,4 +1,4 @@
-package com.depindex.plugin;
+package org.apache.groovy.runner;
 
 import org.apache.maven.plugin.AbstractMojo;
 import org.apache.maven.plugins.annotations.Mojo;
@@ -11,7 +11,7 @@ import org.apache.maven.plugins.annotations.Parameter;
 public class HelloMojo extends AbstractMojo {
 
     /** Name to greet. */
-    @Parameter(property = "depindex.name", defaultValue = "World")
+    @Parameter(property = "groovy-runner.name", defaultValue = "World")
     private String name;
 
     @Override

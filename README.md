@@ -1,4 +1,4 @@
-# Depindex Maven Plugin
+# Groovy Runner Maven Plugin
 
 A minimal Maven plugin project with one sample goal, `hello`.
 
@@ -11,5 +11,5 @@ mvn clean install
 ## Run
 
 ```bash
-mvn com.depindex:depindex-maven-plugin:1.0:hello -Ddepindex.name=Maven
+mvn org.apache.groovy.runner:groovy-runner-maven-plugin:1.0:hello -Dgroovy-runner.name=Maven
 ```

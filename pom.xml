@@ -4,12 +4,12 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>com.depindex</groupId>
-    <artifactId>depindex-maven-plugin</artifactId>
+    <groupId>org.apache.groovy.runner</groupId>
+    <artifactId>groovy-runner-maven-plugin</artifactId>
     <version>1.0</version>
     <packaging>maven-plugin</packaging>
 
-    <name>Depindex Maven Plugin</name>
+    <name>Groovy Runner Maven Plugin</name>
 
     <properties>
         <maven.compiler.release>17</maven.compiler.release>
