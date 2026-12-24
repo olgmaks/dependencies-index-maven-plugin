@@ -1,20 +1,16 @@
-package com.depindex.plugin.service;
+package com.depindex.plugin.mojo.service;
 
-import com.depindex.plugin.model.DependencyInfo;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.reflect.TypeToken;
+import com.depindex.plugin.mojo.model.DependencyInfo;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import org.jetbrains.java.decompiler.api.Decompiler;
 import org.jetbrains.java.decompiler.main.decompiler.DirectoryResultSaver;
-import org.jetbrains.java.decompiler.main.decompiler.SingleFileSaver;
 import org.jetbrains.java.decompiler.main.extern.IFernflowerLogger;
 import org.jetbrains.java.decompiler.main.extern.IResultSaver;
 
-import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.lang.reflect.Type;
 import java.nio.file.FileSystem;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
@@ -28,25 +24,26 @@ public class ClassInfoService {
 
     private final String indexDirectory;
     private final String indexFileName;
-    private final Gson gson;
+    private final JsonMapper mapper;
 
     public ClassInfoService(String indexDirectory, String indexFileName) {
         this.indexDirectory = indexDirectory;
         this.indexFileName = indexFileName;
-        this.gson = new GsonBuilder().setPrettyPrinting().create();
+        this.mapper = JsonMapper.builder()
+                .enable(SerializationFeature.INDENT_OUTPUT)
+                .build();
     }
 
     public Map<String, Object> getClassInfo(String className) throws IOException {
         File indexFile = new File(indexDirectory, indexFileName);
-        
+
         if (!indexFile.exists()) {
             throw new IllegalStateException(
-                "Index not found. Please run 'mvn com.depindex:depindex-maven-plugin:index' first to create the index."
-            );
+                    "Index not found. Please run 'mvn com.depindex:depindex-maven-plugin:index' first to create the index.");
         }
 
         List<DependencyInfo> dependencies = loadDependencies(indexFile);
-        
+
         for (DependencyInfo dep : dependencies) {
             for (String depClass : dep.getClasses()) {
                 if (depClass.equals(className) || depClass.endsWith("." + className)) {
@@ -68,15 +65,14 @@ public class ClassInfoService {
 
     public String getClassSource(String className) throws IOException {
         File indexFile = new File(indexDirectory, indexFileName);
-        
+
         if (!indexFile.exists()) {
             throw new IllegalStateException(
-                "Index not found. Please run 'mvn com.depindex:depindex-maven-plugin:index' first to create the index."
-            );
+                    "Index not found. Please run 'mvn com.depindex:depindex-maven-plugin:index' first to create the index.");
         }
 
         List<DependencyInfo> dependencies = loadDependencies(indexFile);
-        
+
         for (DependencyInfo dep : dependencies) {
             for (String depClass : dep.getClasses()) {
                 if (depClass.equals(className)) {
@@ -107,11 +103,11 @@ public class ClassInfoService {
     public String saveClassSource(String className, String source) throws IOException {
         File classesDir = new File(indexDirectory, "classes");
         Files.createDirectories(classesDir.toPath());
-        
+
         String fileName = className.replace('.', File.separatorChar) + ".java";
         File outputFile = new File(classesDir, fileName);
         Files.createDirectories(outputFile.getParentFile().toPath());
-        
+
         Files.writeString(outputFile.toPath(), source);
         return outputFile.getAbsolutePath();
     }
@@ -160,57 +156,59 @@ public class ClassInfoService {
             }
         }
 
-        return "// JAR not found. Cannot retrieve source for " + 
-               dep.getGroupId() + ":" + dep.getArtifactId() + ":" + version;
+        return "// JAR not found. Cannot retrieve source for " +
+                dep.getGroupId() + ":" + dep.getArtifactId() + ":" + version;
     }
 
     private String decompileClass(File jarFile, String className) {
         try {
             File tempDir = Files.createTempDirectory("depindex-decompile").toFile();
-            
+
             try {
                 File outputDir = new File(tempDir, "output");
                 outputDir.mkdirs();
-                
+
                 IResultSaver resultSaver = new DirectoryResultSaver(outputDir);
-                
+
                 StringBuilder logMessages = new StringBuilder();
                 Decompiler decompiler = new Decompiler.Builder()
-                    .inputs(jarFile)
-                    .output(resultSaver)
-                    .option("dgs", "true")
-                    .option("rbr", "false")
-                    .logger(new IFernflowerLogger() {
-                        @Override
-                        public void writeMessage(String message, IFernflowerLogger.Severity severity) {
-                            logMessages.append("[").append(severity).append("] ").append(message).append("\n");
-                        }
-                        
-                        @Override
-                        public void writeMessage(String message, IFernflowerLogger.Severity severity, Throwable throwable) {
-                            logMessages.append("[").append(severity).append("] ").append(message).append(" - ").append(throwable).append("\n");
-                        }
-                    })
-                    .build();
+                        .inputs(jarFile)
+                        .output(resultSaver)
+                        .option("dgs", "true")
+                        .option("rbr", "false")
+                        .logger(new IFernflowerLogger() {
+                            @Override
+                            public void writeMessage(String message, IFernflowerLogger.Severity severity) {
+                                logMessages.append("[").append(severity).append("] ").append(message).append("\n");
+                            }
+
+                            @Override
+                            public void writeMessage(String message, IFernflowerLogger.Severity severity,
+                                    Throwable throwable) {
+                                logMessages.append("[").append(severity).append("] ").append(message).append(" - ")
+                                        .append(throwable).append("\n");
+                            }
+                        })
+                        .build();
 
                 decompiler.decompile();
-                
+
                 File decompiledFile = new File(outputDir, className.replace('.', '/') + ".java");
                 if (decompiledFile.exists()) {
                     String source = Files.readString(decompiledFile.toPath());
                     return "/* Decompiled with Vineflower */\n" + source;
                 }
-                
+
                 if (!logMessages.isEmpty()) {
                     return "// Decompilation logs:\n" + logMessages.toString();
                 }
-                
+
                 return "// Decompilation failed for " + className;
-                
+
             } finally {
                 deleteDir(tempDir);
             }
-            
+
         } catch (Exception e) {
             return "// Decompilation error: " + e.getClass().getSimpleName() + ": " + e.getMessage();
         }
@@ -232,7 +230,7 @@ public class ClassInfoService {
 
     private String getSourceFromJar(File sourcesJar, String className) {
         String classFileName = className.replace('.', '/') + ".java";
-        
+
         try (FileSystem fs = FileSystems.newFileSystem(sourcesJar.toPath(), ClassInfoService.class.getClassLoader())) {
             Path path = fs.getPath("/" + classFileName);
             if (Files.exists(path)) {
@@ -245,8 +243,10 @@ public class ClassInfoService {
     }
 
     private List<DependencyInfo> loadDependencies(File indexFile) throws IOException {
-        Type listType = new TypeToken<List<DependencyInfo>>(){}.getType();
-        List<DependencyInfo> dependencies = gson.fromJson(Files.newBufferedReader(indexFile.toPath()), listType);
+        TypeReference<List<DependencyInfo>> typeReference = new TypeReference<List<DependencyInfo>>() {
+        };
+        List<DependencyInfo> dependencies = mapper.readValue(Files.newBufferedReader(indexFile.toPath()),
+                typeReference);
         return dependencies != null ? dependencies : new ArrayList<>();
     }
 

@@ -1,11 +1,12 @@
-package com.depindex.plugin.command;
+package com.depindex.plugin.mojo.command;
 
-import com.depindex.plugin.service.DependencyIndexService;
-import com.depindex.plugin.service.IndexWriterService;
-import com.depindex.plugin.service.JarReaderService;
-import com.depindex.plugin.service.SearchService;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
+import com.depindex.plugin.mojo.service.DependencyIndexService;
+import com.depindex.plugin.mojo.service.IndexWriterService;
+import com.depindex.plugin.mojo.service.JarReaderService;
+import com.depindex.plugin.mojo.service.SearchService;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.json.JsonMapper;
+
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.logging.Log;
@@ -45,6 +46,8 @@ public class SearchCommand implements Command {
         this.log = log;
     }
 
+    private List<Map<String, Object>> lastResults;
+
     @Override
     public void execute() throws MojoExecutionException {
         SearchService searchService = new SearchService(OUTPUT_DIRECTORY, OUTPUT_FILE);
@@ -59,14 +62,17 @@ public class SearchCommand implements Command {
         }
 
         try {
-            List<Map<String, Object>> results = searchService.search(className, limit);
-            
-            if (results.isEmpty()) {
+            lastResults = searchService.search(className, limit);
+
+            if (lastResults.isEmpty()) {
                 log.info("No classes matching '" + className + "' found in index.");
             } else {
-                log.info("Found " + results.size() + " match(es):");
-                Gson gson = new GsonBuilder().setPrettyPrinting().create();
-                System.out.println(gson.toJson(results));
+                log.info("Found " + lastResults.size() + " match(es):");
+                // make json mapper pretty printing
+                var mapper = JsonMapper.builder()
+                        .enable(SerializationFeature.INDENT_OUTPUT)
+                        .build();
+                log.info(mapper.writeValueAsString(lastResults));
             }
         } catch (IllegalStateException e) {
             log.error(e.getMessage());
@@ -77,19 +83,22 @@ public class SearchCommand implements Command {
         }
     }
 
+    public List<Map<String, Object>> getResults() {
+        return lastResults;
+    }
+
     private void runIndexing() throws MojoExecutionException {
         try {
             JarReaderService jarReader = new JarReaderService();
             IndexWriterService writer = new IndexWriterService(OUTPUT_DIRECTORY, OUTPUT_FILE);
 
             DependencyIndexService service = new DependencyIndexService(
-                project,
-                session,
-                dependencyGraphBuilder,
-                jarReader,
-                writer,
-                log
-            );
+                    project,
+                    session,
+                    dependencyGraphBuilder,
+                    jarReader,
+                    writer,
+                    log);
 
             service.execute();
         } catch (Exception e) {

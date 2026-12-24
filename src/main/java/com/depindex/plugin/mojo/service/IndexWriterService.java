@@ -1,8 +1,8 @@
-package com.depindex.plugin.service;
+package com.depindex.plugin.mojo.service;
 
-import com.depindex.plugin.model.DependencyInfo;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
+import com.depindex.plugin.mojo.model.DependencyInfo;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 
 import java.io.File;
 import java.io.FileWriter;
@@ -13,12 +13,14 @@ public class IndexWriterService {
 
     private final File outputDirectory;
     private final String outputFileName;
-    private final Gson gson;
+    private final JsonMapper mapper;
 
     public IndexWriterService(String outputDirectory, String outputFileName) {
         this.outputDirectory = new File(outputDirectory);
         this.outputFileName = outputFileName;
-        this.gson = new GsonBuilder().setPrettyPrinting().create();
+        this.mapper = JsonMapper.builder()
+                .enable(SerializationFeature.INDENT_OUTPUT)
+                .build();
     }
 
     public void write(List<DependencyInfo> dependencies) throws IOException {
@@ -27,12 +29,12 @@ public class IndexWriterService {
         }
 
         File output = new File(outputDirectory, outputFileName);
-        
+
         try (FileWriter writer = new FileWriter(output)) {
             List<?> jsonList = dependencies.stream()
-                .map(DependencyInfo::toMap)
-                .toList();
-            gson.toJson(jsonList, writer);
+                    .map(DependencyInfo::toMap)
+                    .toList();
+            mapper.writeValue(writer, jsonList);
         }
     }
 

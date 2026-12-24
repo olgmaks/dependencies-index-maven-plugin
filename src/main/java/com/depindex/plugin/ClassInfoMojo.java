@@ -1,7 +1,7 @@
 package com.depindex.plugin;
 
-import com.depindex.plugin.command.ClassInfoCommand;
-import com.depindex.plugin.command.Command;
+import com.depindex.plugin.mojo.command.ClassInfoCommand;
+import com.depindex.plugin.mojo.command.Command;
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.plugin.AbstractMojo;
 import org.apache.maven.plugin.MojoExecutionException;
@@ -25,11 +25,8 @@ public class ClassInfoMojo extends AbstractMojo {
     @Override
     public void execute() throws MojoExecutionException {
         Command command = new ClassInfoCommand(
-            project,
-            session,
-            className,
-            getLog()
-        );
+                className,
+                getLog());
 
         try {
             command.execute();

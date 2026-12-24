@@ -1,4 +1,4 @@
-package com.depindex.plugin.model;
+package com.depindex.plugin.mojo.model;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

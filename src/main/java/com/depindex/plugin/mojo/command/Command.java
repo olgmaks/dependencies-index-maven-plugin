@@ -1,4 +1,4 @@
-package com.depindex.plugin.command;
+package com.depindex.plugin.mojo.command;
 
 public interface Command {
     void execute() throws Exception;

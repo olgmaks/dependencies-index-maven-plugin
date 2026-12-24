@@ -1,4 +1,4 @@
-package com.depindex.plugin.service;
+package com.depindex.plugin.mojo.service;
 
 import org.apache.maven.artifact.Artifact;
 import org.apache.maven.execution.MavenSession;

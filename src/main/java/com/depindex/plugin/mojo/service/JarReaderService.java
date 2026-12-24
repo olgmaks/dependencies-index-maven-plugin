@@ -1,4 +1,4 @@
-package com.depindex.plugin.service;
+package com.depindex.plugin.mojo.service;
 
 import java.io.File;
 import java.io.IOException;

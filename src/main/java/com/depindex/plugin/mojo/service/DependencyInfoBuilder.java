@@ -1,6 +1,6 @@
-package com.depindex.plugin.service;
+package com.depindex.plugin.mojo.service;
 
-import com.depindex.plugin.model.DependencyInfo;
+import com.depindex.plugin.mojo.model.DependencyInfo;
 import org.apache.maven.artifact.Artifact;
 
 import java.io.File;

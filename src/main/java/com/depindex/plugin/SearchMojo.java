@@ -1,11 +1,10 @@
 package com.depindex.plugin;
 
-import com.depindex.plugin.command.Command;
-import com.depindex.plugin.command.SearchCommand;
+import com.depindex.plugin.mojo.command.Command;
+import com.depindex.plugin.mojo.command.SearchCommand;
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.plugin.AbstractMojo;
 import org.apache.maven.plugin.MojoExecutionException;
-import org.apache.maven.plugins.annotations.Component;
 import org.apache.maven.plugins.annotations.LifecyclePhase;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
@@ -38,14 +37,13 @@ public class SearchMojo extends AbstractMojo {
     @Override
     public void execute() throws MojoExecutionException {
         Command command = new SearchCommand(
-            project,
-            session,
-            dependencyGraphBuilder,
-            className,
-            limit,
-            reindex,
-            getLog()
-        );
+                project,
+                session,
+                dependencyGraphBuilder,
+                className,
+                limit,
+                reindex,
+                getLog());
 
         try {
             command.execute();
