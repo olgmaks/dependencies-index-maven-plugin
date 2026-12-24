@@ -18,6 +18,7 @@ buildNumber.properties
 .classpath
 .settings/
 .factorypath
+.metals/
 
 # OS
 .DS_Store
